@@ -13,7 +13,7 @@ SaldoClaro reúne el saldo de tus cuentas, los movimientos del mes y los próxim
 | Plataforma | Archivo | Requisitos |
 | --- | --- | --- |
 | Android | [APK firmado](https://github.com/migppdev/saldoclaro/raw/refs/heads/main/downloads/SaldoClaro-1.0.0.apk) | Android 8 o posterior y Android System WebView actualizado |
-| Web | [HTML autónomo](https://github.com/migppdev/saldoclaro/raw/refs/heads/main/web/index.html) | Navegador moderno con almacenamiento local habilitado |
+| Web | [Web en ZIP](https://github.com/migppdev/saldoclaro/raw/refs/heads/main/downloads/SaldoClaro-web-1.0.0.zip) · [HTML autónomo](web/index.html) | Navegador moderno con almacenamiento local habilitado |
 
 [Versiones en GitHub](https://github.com/migppdev/saldoclaro/releases) · [Sumas SHA-256](SHA256SUMS) · [Notas técnicas](docs/tecnica.md)
 
@@ -21,7 +21,7 @@ El acceso público al repositorio es de **solo consulta**. Los archivos de distr
 
 ## Primeros pasos
 
-1. En Android, abre el APK firmado. En la web, guarda el HTML y ábrelo con tu navegador o sirve la carpeta `web/` desde un origen HTTPS de confianza.
+1. En Android, abre el APK firmado. En la web, extrae el ZIP y abre `index.html` con tu navegador o sirve la carpeta `web/` desde un origen HTTPS de confianza.
 2. Explora el **Modo demo** con un perfil ficticio. Toca **Modo demo** para crear tu perfil y elegir una sola moneda para todas las cuentas.
 3. Introduce el saldo de hoy de tu primera cuenta. Pulsa **Saldo total** para añadir otras. Si introduces movimientos históricos, ajusta el saldo inicial para evitar contabilizarlos dos veces.
 4. Usa **+** para registrar ingresos, gastos o traspasos. El icono del ojo oculta los importes del resumen.

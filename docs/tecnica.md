@@ -13,7 +13,7 @@ La interfaz de React y TypeScript se genera con Vite. El archivo `web/index.html
 | `src/main.tsx`, `src/ui.tsx`, `src/forms.tsx`, `src/dialogs.tsx` | Navegación, formularios y componentes compartidos |
 | `android/` | Actividad Java, recursos, manifiesto y compilación |
 | `test/` | Pruebas financieras, de cifrado y de interfaz |
-| `downloads/` | APK firmado |
+| `downloads/` | APK firmado y ZIP de la web |
 
 ## Web y pruebas
 

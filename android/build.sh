@@ -27,4 +27,5 @@ apk=downloads/SaldoClaro-1.0.0.apk
   --ks-pass "file:$SALDO_PASS_FILE" --v4-signing-enabled false --out "$apk" "$out/aligned.apk"
 "$tools/apksigner" verify --verbose --print-certs "$apk"
 "$tools/zipalign" -c -p 4 "$apk"
-sha256sum "$apk" web/index.html > SHA256SUMS
+zip -q -j -X downloads/SaldoClaro-web-1.0.0.zip web/index.html
+sha256sum "$apk" web/index.html downloads/SaldoClaro-web-1.0.0.zip > SHA256SUMS

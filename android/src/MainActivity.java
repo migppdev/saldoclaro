@@ -2,6 +2,8 @@ package dev.migpp.saldoclaro;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.webkit.RenderProcessGoneDetail;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -60,6 +62,27 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);
         browser.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail details) {
+                // WebView deja de ser reutilizable si el proceso de renderizado se cierra.
+                if (view == browser) {
+                    browser = null;
+                    receiver = null;
+                    root.removeView(view);
+                    view.destroy();
+                    if (!isFinishing() && !isDestroyed()) {
+                        new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Se interrumpió la pantalla")
+                            .setMessage("Puedes volver a abrir SaldoClaro. Si ocurre otra vez, actualiza Android System WebView.")
+                            .setPositiveButton("Reabrir", (dialog, which) -> recreate())
+                            .setNegativeButton("Cerrar", (dialog, which) -> finish())
+                            .setCancelable(false)
+                            .show();
+                    }
+                }
+                return true;
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !APP.equals(request.getUrl().toString());
@@ -156,6 +179,7 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (browser == null) { finish(); return; }
         browser.evaluateJavascript("window.saldoBack && window.saldoBack()", value -> {
             if (!"true".equals(value)) super.onBackPressed();
         });
@@ -163,8 +187,14 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        browser.removeJavascriptInterface("SaldoAndroid");
-        browser.destroy();
+        if (browser != null) {
+            browser.removeJavascriptInterface("SaldoAndroid");
+            if (browser.getParent() instanceof ViewGroup) {
+                ((ViewGroup) browser.getParent()).removeView(browser);
+            }
+            browser.destroy();
+            browser = null;
+        }
         super.onDestroy();
     }
 }

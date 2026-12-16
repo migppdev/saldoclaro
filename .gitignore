@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.idsig
+.env*
+*.local
+local.properties
+.idea/
+.DS_Store
+*.backup.json

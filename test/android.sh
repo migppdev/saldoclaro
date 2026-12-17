@@ -22,20 +22,40 @@ check_screen() {
   done
   adb exec-out screencap -p > "build/screens/$section.png"
   if [ "$result" != 0 ]; then
-    adb logcat -d -s AndroidRuntime chromium WebViewFactory | tail -40
+    adb logcat -d -s chromium WebViewFactory | tail -15
+    grep -oE '(text|content-desc)="[^"]+"' build/screens/ui.xml | tail -40
     echo "No se encontró $caption"
     exit 1
   fi
 }
 check_screen inicio 'Saldo total'
-python3 - <<'PY'
-import re, subprocess, xml.etree.ElementTree as ET
-for node in ET.parse("build/screens/ui.xml").iter("node"):
-    if "Préstamos" in (node.get("text"),node.get("content-desc")):
-        x,y,r,b=map(int,re.findall(r'\d+',node.get("bounds")))
-        subprocess.run(["adb","shell","input","tap",str((x+r)//2),str((y+b)//2)],check=True)
-        break
+# Esperar a que las fuentes y las barras del sistema se estabilicen.
+for modo in accesibilidad geometria; do
+  sleep 3
+  adb shell uiautomator dump /sdcard/saldo-ui.xml >/dev/null
+  adb exec-out cat /sdcard/saldo-ui.xml > build/screens/ui.xml
+  if grep -Fq 'Mis préstamos' build/screens/ui.xml; then break; fi
+  python3 - "$modo" <<'PY'
+import re, subprocess, sys, xml.etree.ElementTree as ET
+nodes=list(ET.parse("build/screens/ui.xml").iter("node"))
+def bounds(node):
+    return list(map(int,re.findall(r'\d+',node.get("bounds"))))
+if sys.argv[1]=='accesibilidad':
+    tab=next(n for n in reversed(nodes) if "Préstamos" in (n.get("text"),n.get("content-desc")))
+    x,y,r,b=bounds(tab)
+    px,py=(x+r)//2,(y+b)//2
+    if r<=x or b<=y:
+        sys.exit(0)
 else:
-    raise SystemExit("No se encontró la pestaña Préstamos")
+    # Comprobar la posición visual de la pestaña en la barra inferior de un teléfono.
+    web=next(n for n in nodes if n.get('class')=='android.webkit.WebView')
+    x,y,r,b=bounds(web)
+    density=int(subprocess.check_output(['adb','shell','wm','density'],text=True).split()[-1])/160
+    if (r-x)/density > 935:
+        sys.exit(0)
+    px,py=round(x+(r-x)*3.3/4.8),round(b-34*density)
+print("Pestaña Préstamos",sys.argv[1],px,py,flush=True)
+subprocess.run(["adb","shell","input","tap",str(px),str(py)],check=True)
 PY
+done
 check_screen prestamos 'Mis préstamos'

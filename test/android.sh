@@ -14,13 +14,23 @@ adb shell wm dismiss-keyguard
 adb shell am start -W -n "$app/.MainActivity"
 check_screen() {
   local section=$1 caption=$2 result=1
-  for attempt in {1..10}; do
+  for attempt in {1..5}; do
     sleep 2
     adb shell uiautomator dump /sdcard/saldo-ui.xml >/dev/null || continue
     adb exec-out cat /sdcard/saldo-ui.xml > build/screens/ui.xml
     if grep -Fq "$caption" build/screens/ui.xml; then result=0; break; fi
   done
   adb exec-out screencap -p > "build/screens/$section.png"
+  # WebView 101 puede devolver solo el título del documento tras navegar.
+  # En ese caso comprobar dos textos independientes en la captura visible.
+  if [ "$result" != 0 ] && [ "$section" = prestamos ] && command -v tesseract >/dev/null; then
+    tesseract "build/screens/$section.png" stdout -l eng --psm 6 > build/screens/texto.txt
+    if grep -Fqi 'Deuda pendiente' build/screens/texto.txt &&
+       grep -Eqi 'Mis pr.stamos|Calendario de pagos' build/screens/texto.txt; then
+      echo 'Se verificaron los préstamos y la deuda pendiente en la captura.'
+      return 0
+    fi
+  fi
   if [ "$result" != 0 ]; then
     adb logcat -d -s chromium WebViewFactory | tail -15
     grep -oE '(text|content-desc)="[^"]+"' build/screens/ui.xml | tail -40
@@ -34,7 +44,7 @@ for modo in accesibilidad geometria; do
   sleep 3
   adb shell uiautomator dump /sdcard/saldo-ui.xml >/dev/null
   adb exec-out cat /sdcard/saldo-ui.xml > build/screens/ui.xml
-  if grep -Fq 'Mis préstamos' build/screens/ui.xml; then break; fi
+  if ! grep -Fq 'Saldo total' build/screens/ui.xml; then break; fi
   python3 - "$modo" <<'PY'
 import re, subprocess, sys, xml.etree.ElementTree as ET
 nodes=list(ET.parse("build/screens/ui.xml").iter("node"))

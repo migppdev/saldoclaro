@@ -1,0 +1,42 @@
+name: Probar el APK de Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'downloads/*.apk'
+      - '.github/workflows/android.yml'
+      - 'test/android.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verificar archivos de distribución
+        run: sha256sum -c SHA256SUMS
+      - name: Preparar Android 15
+        run: |
+          if [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd --name SaldoClaro --package "system-images;android-35;google_apis;x86_64"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Probar la pantalla inicial y los préstamos
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd SaldoClaro -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 360 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
+          bash test/android.sh
+      - name: Guardar capturas del perfil de ejemplo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pantallas-android
+          path: build/screens/*.png
+          retention-days: 7
+          if-no-files-found: ignore
